@@ -1,0 +1,36 @@
+Análisis del archivo main.c
+El archivo main.c contiene la rutina principal y la configuración inicial de un proyecto de STM32 utilizando la biblioteca HAL (Hardware Abstraction Layer).
+
+El flujo de ejecución es el siguiente:
+
+Inclusiones y Declaraciones: El código incluye stdio.h para tener acceso a funciones estándar de entrada y salida. Además, declara una función externa llamada initialise_monitor_handles(void).
+
+Inicialización Temprana: Al comienzo de la función main(), se llama a initialise_monitor_handles() y se configuran un arreglo de caracteres (char s[50]) junto con un puntero p que apunta a este arreglo para almacenar texto.
+
+Configuración del Hardware:
+
+HAL_Init(): Reinicia todos los periféricos, inicializa la interfaz Flash y el temporizador base (SysTick).
+
+SystemClock_Config(): Configura la fuente y los divisores de los relojes del sistema. Activa el oscilador interno (HSI) y usa un multiplicador (PLL) para aumentar la frecuencia del sistema.
+
+MX_GPIO_Init(): Habilita los relojes de varios puertos (A, B, C, D) y configura pines específicos: LD2_Pin como salida (para un LED) y B1_Pin como entrada con interrupción (para un botón).
+
+MX_USART2_UART_Init(): Configura el periférico USART2 para comunicación serial a 115200 baudios.
+
+Mensaje Inicial: Antes del bucle principal, imprime en consola el mensaje "Hello World!\n" utilizando la función printf.
+
+Bucle Principal (while(1)): El microcontrolador entra en un ciclo infinito donde pide constantemente al usuario que ingrese una cadena de texto (printf("Enter string:\n")), lee lo que el usuario escribe mediante scanf("%s", p), y finalmente devuelve el mensaje recibido (printf("\nReceived string: "); printf(p);).
+
+¿Qué es el Semihosting?
+El semihosting es un mecanismo utilizado en sistemas embebidos (especialmente en arquitecturas ARM) que permite que el microcontrolador se comunique directamente con las facilidades de entrada/salida de la computadora anfitriona (la PC que ejecuta el depurador/debugger), sin necesidad de usar un periférico de hardware real (como un puerto UART físico o una pantalla) para mostrar datos.
+
+Cuando tu código ejecuta un printf o un scanf bajo semihosting, el microcontrolador genera una instrucción especial (una interrupción de software o "breakpoint"). El depurador de la PC intercepta esta instrucción, lee la memoria del microcontrolador, y muestra el texto en la consola de tu entorno de desarrollo (IDE), o bien captura lo que escribes en el teclado de tu PC y lo inyecta en la memoria del microcontrolador.
+
+Relación del Semihosting con este código fuente
+Este código fuente está diseñado explícitamente para usar semihosting como método principal de interacción. La relación se evidencia en los siguientes puntos:
+
+initialise_monitor_handles(): Esta llamada al inicio del main es el comando estándar para inicializar el entorno de semihosting en el microcontrolador. Le indica a la biblioteca estándar de C (C standard library) que debe enrutar los flujos estándar (stdin, stdout, stderr) hacia la interfaz del depurador en lugar de hacia un hardware interno.
+
+Uso de printf y scanf nativos: El bucle principal utiliza estas funciones directamente para pedir y mostrar datos por consola. Sin la inicialización del semihosting (o sin reescribir manualmente rutinas de bajo nivel como _write para apuntar al USART2), estas funciones causarían que el microcontrolador se colgara al intentar acceder a una consola que físicamente no existe en el chip.
+
+Nota técnica: Aunque el código inicializa el periférico USART2, en el estado actual del código proporcionado, esa configuración de hardware no se está utilizando para la comunicación de texto, ya que el semihosting está secuestrando la entrada/salida estándar.
